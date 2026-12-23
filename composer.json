@@ -1,0 +1,30 @@
+{
+    "name": "concept24/offer-products",
+    "description": "Laravel Nova field: product cart editor for CRM offers",
+    "keywords": [
+        "laravel",
+        "nova"
+    ],
+    "license": "MIT",
+    "require": {
+        "php": "^8.2",
+        "laravel/nova": "^5.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Concept24\\OfferProducts\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Concept24\\OfferProducts\\FieldServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

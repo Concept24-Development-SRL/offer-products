@@ -65,16 +65,8 @@
                             </details>
 
                             <details open :class="filterSection">
-                                <summary :class="filterTitle">Preț</summary>
-                                <label v-for="range in priceRanges" :key="range.label" :class="filterRow">
-                                    <input type="checkbox" class="checkbox" :checked="isRange(range)" @change="isRange(range) ? setPrice() : setPrice(range.min, range.max)">
-                                    <span class="min-w-0 flex-1">{{ range.label }}</span>
-                                </label>
-                                <div class="mt-2 flex items-center gap-2">
-                                    <input v-model.lazy="priceMin" type="number" min="0" placeholder="min" aria-label="Preț minim, lei" :class="priceInput">
-                                    <span aria-hidden="true">–</span>
-                                    <input v-model.lazy="priceMax" type="number" min="0" placeholder="max" aria-label="Preț maxim, lei" :class="priceInput">
-                                </div>
+                                <summary :class="filterTitle">Categorii</summary>
+                                <category-tree :categories="categories" />
                             </details>
 
                             <details open :class="filterSection">
@@ -96,8 +88,16 @@
                             </details>
 
                             <details open :class="filterSection">
-                                <summary :class="filterTitle">Categorii</summary>
-                                <category-tree :categories="categories" />
+                                <summary :class="filterTitle">Preț</summary>
+                                <label v-for="range in priceRanges" :key="range.label" :class="filterRow">
+                                    <input type="checkbox" class="checkbox" :checked="isRange(range)" @change="isRange(range) ? setPrice() : setPrice(range.min, range.max)">
+                                    <span class="min-w-0 flex-1">{{ range.label }}</span>
+                                </label>
+                                <div class="mt-2 flex items-center gap-2">
+                                    <input v-model.lazy="priceMin" type="number" min="0" placeholder="min" aria-label="Preț minim, lei" :class="priceInput">
+                                    <span aria-hidden="true">–</span>
+                                    <input v-model.lazy="priceMax" type="number" min="0" placeholder="max" aria-label="Preț maxim, lei" :class="priceInput">
+                                </div>
                             </details>
                         </div>
                     </aside>

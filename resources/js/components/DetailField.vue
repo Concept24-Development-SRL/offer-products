@@ -95,15 +95,30 @@
                 </th>
                 <th></th>
             </tr>
+            <tr v-if="field.value.profit && field.value.total_quantity>0" data-profit>
+                <th colspan="6"></th>
+                <th class="text-right o1-px-2 o1-whitespace-nowrap o1-uppercase text-gray-500 o1-tracking-wide o1-py-2" title="Vânzarea fără TVA, după discount, minus prețul de achiziție. Informație internă: nu apare în documentul ofertei.">
+                    PROFIT BRUT
+                </th>
+                <th class="text-right px-2 py-2">
+                    <span v-if="field.value.profit.profit !== null" :class="{'text-red-500': field.value.profit.profit < 0}">{{ formatPrice(field.value.profit.profit) }} ({{ percent(field.value.profit.margin) }})</span>
+                    <div v-if="field.value.profit.missing"><small class="font-normal">{{ field.value.profit.profit === null ? 'Lipsesc prețurile de achiziție' : missingCosts(field.value.profit.missing) }}</small></div>
+                </th>
+                <th></th>
+            </tr>
             </thead>
         </table>
     </div>
 </template>
 
 <script>
+import { missingCosts, percent } from '../format';
+
 export default {
     props: ['index', 'resource', 'resourceName', 'resourceId', 'field'],
     methods: {
+        missingCosts, percent,
+
         formatPrice(value) {
             return new Intl.NumberFormat('en-US', { style: 'decimal', minimumFractionDigits: 2 }).format(value);
         }

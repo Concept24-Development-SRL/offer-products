@@ -3,7 +3,7 @@ const palette = name => Object.fromEntries(shades.map(s => [s, `rgba(var(--color
 
 /** Nova's own palette (light, dark and the brand colour set in the CMS); every class works only inside `.offer-picker`. */
 module.exports = {
-  content: ['./resources/js/**/*.vue'],
+  content: ['./resources/js/**/*.{js,vue}'],
   important: '.offer-picker',
   darkMode: 'class',
   corePlugins: { preflight: false },

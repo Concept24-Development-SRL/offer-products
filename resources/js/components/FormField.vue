@@ -63,6 +63,10 @@
                         <td class="o1-px-2 o1-py-2 o1-whitespace-nowrap o1-cursor-pointer dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-900">
                             <input type="number" step="0.01" class="w-full form-control form-input form-control-bordered" v-model="cart_item.price" @change="editCartItemQty(cart_item)">
                             <div><small> Pret minim: {{formatPrice(cart_item.attributes.agent_price)}}</small></div>
+                            <div v-if="profit?.lines[cart_item.id]" data-line-margin>
+                                <div><small>Achiziție: {{ formatPrice(profit.lines[cart_item.id].purchase) }} fără TVA</small></div>
+                                <div><small>Marjă brută: <b :class="{'text-red-500': profit.lines[cart_item.id].profit < 0}">{{ percent(profit.lines[cart_item.id].margin) }}</b></small></div>
+                            </div>
                         </td>
                         <td class="o1-px-2 o1-py-2 o1-whitespace-nowrap o1-cursor-pointer dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-900">
                             <input type="number" class="w-full form-control form-input form-control-bordered" v-model="cart_item.quantity" @change="editCartItemQty(cart_item)">
@@ -122,6 +126,14 @@
                         <th></th>
                         <th></th>
                     </tr>
+                    <tr v-if="profit && cart_data.data.total_quantity>0" data-profit>
+                        <th colspan="6"></th>
+                        <th class="text-left o1-px-2 o1-whitespace-nowrap o1-uppercase text-gray-500 o1-tracking-wide o1-py-2" title="Vânzarea fără TVA, după discount, minus prețul de achiziție. Informație internă: nu apare în documentul ofertei.">PROFIT BRUT</th>
+                        <th colspan="3" class="text-left px-2 py-2">
+                            <span v-if="profit.profit !== null" :class="{'text-red-500': profit.profit < 0}">{{ formatPrice(profit.profit) }} ({{ percent(profit.margin) }})</span>
+                            <div v-if="profit.missing"><small class="font-normal">{{ profit.profit === null ? 'Lipsesc prețurile de achiziție' : missingCosts(profit.missing) }}</small></div>
+                        </th>
+                    </tr>
                     </thead>
                 </table>
 
@@ -146,6 +158,7 @@
 <script>
 import {FormField, HandlesValidationErrors} from 'laravel-nova';
 import ProductPicker from './ProductPicker';
+import {missingCosts, percent} from '../format';
 
 export default {
     components: {ProductPicker},
@@ -178,7 +191,15 @@ export default {
     mounted() {
         this.cartDetails();
     },
+    computed: {
+        /** Only for users with the right to see the purchase price. */
+        profit() {
+            return this.cart_data.data.profit;
+        },
+    },
     methods: {
+        missingCosts, percent,
+
         /*
          * Set the initial, internal value for the field.
          */

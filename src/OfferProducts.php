@@ -6,6 +6,7 @@ use App\Modules\Catalog\Models\Category;
 use App\Modules\Crm\Services\OfferCartService;
 use App\Support\SearchIndex;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use Laravel\Nova\Fields\Field;
 use Laravel\Nova\Support\Fluent;
 use Spatie\Valuestore\Valuestore;
@@ -57,6 +58,13 @@ class OfferProducts extends Field
                 ->map(fn (Category $category): array => ['id' => $category->id, 'parent_id' => (int) $category->parent_id, 'title' => $category->title])->all(),
             'offer_id' => $resource->id,
         ];
+
+        // Internal: only for users with the right to see the purchase price, calculated on every view, never stored on the offer.
+        $cart = app(OfferCartService::class);
+
+        if ($resource->id && Auth::user() && $cart->canSeeMargin(Auth::user())) {
+            $data['profit'] = $cart->profit($resource->content_fields ?: [], (float) $resource->total_value);
+        }
 
         // attach data array to value
         $this->value = $data;

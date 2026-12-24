@@ -33,7 +33,9 @@ OfferProducts::make(__('Products'), 'total_value')->hideFromIndex(),
 ## How it works
 
 - "Cauta produse" opens a full-screen window with three columns: filters, products, the products already in the offer. Filters: availability (`in_stock`, `in_promo`), price (intervals or min/max), brand, category tree on three levels (`categories_tree_ids`). Sorting by price uses the `_price_asc` / `_price_desc` replicas.
-- A product with several variants lists the SKU, price and stock of each one. The button adds the product with its default SKU.
+- A product with several variants lists the SKU, price and stock of each one. Each variant has its own add button.
+- Status, blocked stock, purchase price and margin are not in the search index, which is public: they come from `GET crm/offer/products`. Purchase price, margin and profit reach only users with the `crm:offer:view-margin` permission (or Super Admin); the platform calculates them in `OfferCartService`.
+- The eye button, the photo or the title opens the product preview over the filters and the products. Its data comes from `GET crm/offer/product/{id}` of the platform, which also cleans the description: the package shows it with `v-html`.
 - Product search runs in the browser, in Algolia. The keys come from `ALGOLIA_APP_ID` and `ALGOLIA_APP_SEARCH` (or `ALGOLIA_SEARCH`) in the environment, or from the platform settings. The search key must be a search-only key, because it reaches the browser. Typesense is not supported.
 - Adding, changing and removing products goes through the `crm/offer/*` routes of the platform.
 - When the offer is saved, the totals are calculated on the server by `OfferCartService::totalsAttributes()`, not taken from the form.
@@ -46,6 +48,7 @@ The assets are built inside the platform, from `packages/concept24/offer-product
 
 | Version | Changes |
 |---|---|
+| 1.0.3 | Public / Draft status, blocked stock, purchase price and gross margin per SKU, gross profit of the offer (window, form and offer page). Needs the platform route `GET crm/offer/products`. Product preview (eye button, photo or title): gallery, technical specifications, description, technical documents, add buttons. Needs the platform route `GET crm/offer/product/{id}`. Esc works after a line is removed too |
 | 1.0.2 | Each variant (SKU) has its own add button (sends `product_item_id`); brand search; applied filters above the search box, removable one by one; the chosen category is marked; the extra discount shows above the total |
 | 1.0.1 | New product window: three columns, filters, sorting, pagination, stock and price per variant. Bootstrap and Element Plus removed. A refused product no longer empties the offer on screen |
 | 1.0.0 | First public version |

@@ -7,7 +7,6 @@
             role="dialog"
             aria-modal="true"
             aria-labelledby="offer-picker-title"
-            @keydown.esc="$emit('close')"
         >
             <ais-instant-search
                 :search-client="searchClient"
@@ -18,7 +17,7 @@
                 <ais-configure
                     :filters="filters"
                     :hits-per-page.camel="24"
-                    :attributes-to-retrieve.camel="['id', 'title', 'brand', 'price', 'price_old', 'discount', 'in_stock', 'stock', 'productID', 'default_variant.sku', 'variants.id', 'variants.sku', 'variants.name', 'variants.um', 'variants.qty', 'variants.in_stock', 'variants.price_selling.price', 'image_versions.small', 'first_image']"
+                    :attributes-to-retrieve.camel="['id', 'title', 'brand', 'price', 'price_old', 'discount', 'in_stock', 'stock', 'productID', 'default_variant.id', 'default_variant.sku', 'variants.id', 'variants.sku', 'variants.name', 'variants.um', 'variants.qty', 'variants.in_stock', 'variants.price_selling.price', 'image_versions.small', 'first_image']"
                     :attributes-to-highlight.camel="[]"
                 />
 
@@ -29,9 +28,9 @@
                     </button>
                 </header>
 
-                <div class="min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[250px_minmax(0,1fr)_320px] lg:overflow-hidden 2xl:grid-cols-[290px_minmax(0,1fr)_400px]">
+                <div class="relative min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[250px_minmax(0,1fr)_320px] lg:overflow-hidden 2xl:grid-cols-[290px_minmax(0,1fr)_400px]">
                     <!-- Filters -->
-                    <aside aria-label="Filtre" class="border-0 border-solid border-gray-200 p-6 dark:border-gray-700 lg:overflow-y-auto lg:border-r">
+                    <aside aria-label="Filtre" :inert="!! preview" class="border-0 border-solid border-gray-200 p-6 dark:border-gray-700 lg:overflow-y-auto lg:border-r">
                         <div class="flex items-center justify-between gap-2">
                             <h3 class="m-0">
                                 <button type="button" class="flex items-center gap-2 text-base font-bold uppercase text-gray-800 dark:text-gray-100 lg:pointer-events-none" :aria-expanded="filtersOpen" @click="filtersOpen = ! filtersOpen">
@@ -104,7 +103,7 @@
                     </aside>
 
                     <!-- Products -->
-                    <main class="flex min-h-0 min-w-0 flex-col">
+                    <main :inert="!! preview" class="flex min-h-0 min-w-0 flex-col">
                         <ais-current-refinements>
                             <template #default="{ items }">
                                 <!-- The wrapper stays: an empty slot would bring in the default markup of the library. -->
@@ -148,7 +147,7 @@
                         </div>
 
                         <div ref="results" class="min-h-0 flex-1 px-6 pb-6 lg:overflow-y-auto">
-                            <ais-hits>
+                            <ais-hits :transform-items="loadInfo">
                                 <template #default="{ items }">
                                     <p v-if="! items.length" class="rounded-lg bg-gray-50 p-10 text-center text-sm dark:bg-gray-800">Niciun produs găsit. Încearcă alt cuvânt sau scoate din filtre.</p>
                                     <ul v-else aria-label="Produse" class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-4 p-0">
@@ -156,11 +155,19 @@
                                             <!-- White behind the photo in dark mode too: product photos have a white background. -->
                                             <div class="relative flex h-32 items-center justify-center border-0 border-b border-solid border-gray-200 bg-white p-3 dark:border-gray-700">
                                                 <span v-if="item.discount > 0" class="absolute left-2 top-2 rounded bg-gray-100 px-2 py-1 text-xs font-bold text-gray-800">-{{ item.discount }}%</span>
-                                                <img :src="image(item)" alt="" loading="lazy" class="max-h-full max-w-full object-contain">
+                                                <!-- The mouse shortcut of the eye button below. -->
+                                                <button type="button" tabindex="-1" aria-hidden="true" class="flex h-full w-full cursor-pointer items-center justify-center" @click="openPreview(item, $event)">
+                                                    <img :src="image(item)" alt="" loading="lazy" class="max-h-full max-w-full object-contain">
+                                                </button>
                                             </div>
                                             <div class="flex flex-1 flex-col p-4">
-                                                <span class="truncate text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ item.brand }}</span>
-                                                <h3 class="mt-1 line-clamp-3 text-sm font-semibold leading-snug text-gray-800 dark:text-gray-100" :title="title(item)">{{ title(item) }}</h3>
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <span class="truncate text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ item.brand }}</span>
+                                                    <status-badge :info="info[item.id]" />
+                                                </div>
+                                                <h3 class="mt-1 text-sm font-semibold leading-snug text-gray-800 dark:text-gray-100">
+                                                    <button type="button" class="rounded text-left hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:text-primary-400" :title="title(item)" @click="openPreview(item, $event)"><span class="line-clamp-3">{{ title(item) }}</span></button>
+                                                </h3>
                                                 <dl class="m-0 mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-0.5 text-xs">
                                                     <template v-if="item.productID">
                                                         <dt class="text-gray-500 dark:text-gray-400">Cod produs</dt>
@@ -169,21 +176,8 @@
                                                     <dt class="text-gray-500 dark:text-gray-400">SKU</dt>
                                                     <dd class="m-0 break-words font-semibold text-gray-700 dark:text-gray-200">{{ item.default_variant?.sku }}</dd>
                                                 </dl>
-                                                <ul v-if="item.variants?.length > 1" class="m-0 mt-3 max-h-64 list-none divide-x-0 divide-y divide-solid divide-gray-200 overflow-y-auto rounded-md bg-gray-50 p-0 px-3 text-xs dark:divide-gray-700 dark:bg-gray-900" :aria-label="`Variantele produsului ${title(item)}`" tabindex="0">
-                                                    <li v-for="variant in item.variants" :key="variant.id" class="py-2">
-                                                        <div class="flex justify-between gap-2">
-                                                            <div class="min-w-0 space-y-0.5">
-                                                                <p class="break-words font-semibold text-gray-700 dark:text-gray-200">{{ variant.sku }} <span v-if="variant.sku === item.default_variant?.sku" class="font-normal text-gray-500 dark:text-gray-400">(implicit)</span></p>
-                                                                <p v-if="local(variant.name)" class="text-gray-500 dark:text-gray-400">{{ local(variant.name) }}</p>
-                                                                <p class="tabular-nums" :class="stockColor(variant.in_stock)">{{ stock(variant.in_stock, variant.qty, variant.um) }}</p>
-                                                            </div>
-                                                            <div class="flex shrink-0 flex-col items-end justify-between gap-1">
-                                                                <span class="whitespace-nowrap font-bold tabular-nums text-gray-800 dark:text-gray-100">{{ price(variant.price_selling?.price) }}</span>
-                                                                <add-button small :busy="busy" :quantity="quantities[`${item.id}|${variant.sku}`]" :label="`${title(item)}, SKU ${variant.sku}`" @click="$emit('add', item, variant)" />
-                                                            </div>
-                                                        </div>
-                                                    </li>
-                                                </ul>
+                                                <sku-info v-if="! (item.variants?.length > 1)" class="mt-2" :sku="info[item.id]?.items[item.default_variant?.id]" />
+                                                <variant-list v-else class="mt-3 max-h-64 overflow-y-auto" tabindex="0" :info="info[item.id]" :item="item" :quantities="quantities" :busy="busy" @add="(...line) => $emit('add', ...line)" />
                                                 <div class="mt-auto flex items-end justify-between gap-2 pt-3">
                                                     <div class="min-w-0">
                                                         <div class="flex flex-wrap items-baseline gap-x-2 tabular-nums">
@@ -194,8 +188,11 @@
                                                             <span class="h-2 w-2 shrink-0 rounded-full bg-current" aria-hidden="true"></span>{{ stock(item.in_stock, item.stock, item.variants?.[0]?.um, item.variants?.length > 1) }}
                                                         </span>
                                                     </div>
+                                                    <div class="flex shrink-0 gap-2">
+                                                    <button type="button" class="flex h-11 w-11 items-center justify-center rounded-md border border-solid border-gray-300 text-gray-600 transition-colors hover:border-primary-500 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:border-gray-600 dark:text-gray-300 dark:hover:text-primary-400" title="Vezi detaliile produsului" :aria-label="`Detalii ${title(item)}`" @click="openPreview(item, $event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="3" /></svg></button>
                                                     <!-- With several variants, each SKU has its own button above. -->
                                                     <add-button v-if="! (item.variants?.length > 1)" :busy="busy" :quantity="quantities[`${item.id}|${item.default_variant?.sku}`]" :label="`${title(item)}, SKU ${item.default_variant?.sku}`" @click="$emit('add', item)" />
+                                                    </div>
                                                 </div>
                                             </div>
                                         </li>
@@ -214,6 +211,19 @@
                             </ais-pagination>
                         </div>
                     </main>
+
+                    <!-- Over the filters and the products, so that both keep their state; the offer stays in view. -->
+                    <product-preview
+                        v-if="preview"
+                        :key="preview.id"
+                        class="fixed inset-x-0 bottom-0 top-16 z-10 lg:absolute lg:inset-y-0 lg:left-0 lg:right-[320px] 2xl:right-[400px]"
+                        :item="preview"
+                        :info="info[preview.id]"
+                        :quantities="quantities"
+                        :busy="busy"
+                        @add="(...line) => $emit('add', ...line)"
+                        @close="closePreview"
+                    />
 
                     <!-- Offer -->
                     <aside aria-label="Produsele din ofertă" class="flex min-h-0 flex-col border-0 border-solid border-gray-200 dark:border-gray-700 lg:border-l">
@@ -255,6 +265,13 @@
                                 <span class="text-sm">Total ofertă</span>
                                 <span class="text-xl font-bold tabular-nums text-gray-800 dark:text-gray-100">{{ price(cart.total) }}</span>
                             </div>
+                            <div v-if="cart.profit && offerItems.length" class="mt-2 text-sm" data-profit>
+                                <div v-if="cart.profit.profit !== null" class="flex items-baseline justify-between gap-2" title="Vânzarea fără TVA, după discount, minus prețul de achiziție">
+                                    <span>Profit brut</span>
+                                    <span class="font-semibold tabular-nums" :class="profitColor(cart.profit.profit)">{{ price(cart.profit.profit) }} ({{ percent(cart.profit.margin) }})</span>
+                                </div>
+                                <p v-if="cart.profit.missing" class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ cart.profit.profit === null ? 'Profitul brut nu se poate calcula: lipsesc prețurile de achiziție.' : `${missingCosts(cart.profit.missing)}.` }}</p>
+                            </div>
                             <button type="button" class="mt-4 min-h-11 w-full rounded-md bg-primary-600 px-4 text-sm font-bold text-white transition-colors hover:bg-primary-700 dark:bg-primary-500 dark:hover:bg-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:text-gray-900" @click="$emit('close')">Înapoi la ofertă</button>
                         </div>
                     </aside>
@@ -270,13 +287,17 @@ import { liteClient as algoliasearch } from 'algoliasearch/lite';
 import { markRaw } from 'vue';
 import AddButton from './AddButton';
 import CategoryTree from './CategoryTree';
+import ProductPreview from './ProductPreview';
+import SkuInfo from './SkuInfo';
+import StatusBadge from './StatusBadge';
+import VariantList from './VariantList';
+import { image, missingCosts, number, percent, price, profitColor, stock, stockColor, title } from '../format';
 
 const PRICE_STEPS = [100, 500, 1000, 2500, 5000];
 const plain = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-const number = value => value.toLocaleString('ro-RO');
 
 export default {
-    components: { AddButton, AisClearRefinements, AisConfigure, AisCurrentRefinements, AisHits, AisInstantSearch, AisPagination, AisRefinementList, AisSearchBox, AisSortBy, AisStats, CategoryTree },
+    components: { AddButton, AisClearRefinements, AisConfigure, AisCurrentRefinements, AisHits, AisInstantSearch, AisPagination, AisRefinementList, AisSearchBox, AisSortBy, AisStats, CategoryTree, ProductPreview, SkuInfo, StatusBadge, VariantList },
 
     props: {
         show: Boolean,
@@ -291,6 +312,8 @@ export default {
     data() {
         return {
             searchClient: markRaw(algoliasearch(this.algolia.app_id, this.algolia.app_search_key)),
+            preview: null,
+            info: {},
             filtersOpen: false,
             priceMin: '',
             priceMax: '',
@@ -356,6 +379,36 @@ export default {
     },
 
     methods: {
+        image, missingCosts, percent, price, profitColor, stock, stockColor, title,
+
+        /** Status, blocked stock and purchase price are not in the search index: they come from the platform, for the products on screen. */
+        loadInfo(items) {
+            clearTimeout(this.infoTimer);
+            this.infoTimer = setTimeout(() => {
+                const ids = items.map(({ id }) => id).filter(id => ! this.info[id]);
+
+                ids.length && Nova.request().get('/crm/offer/products', { params: { ids } }).then(({ data }) => Object.assign(this.info, data)).catch(() => {});
+            }, 250);
+
+            return items;
+        },
+
+        openPreview(item, { currentTarget }) {
+            this.previewOpener = currentTarget;
+            this.preview = item;
+        },
+
+        escape({ key }) {
+            if (key === 'Escape') {
+                this.preview ? this.closePreview() : this.$emit('close');
+            }
+        },
+
+        closePreview() {
+            this.preview = null;
+            this.$nextTick(() => this.previewOpener?.focus());
+        },
+
         toggled(show) {
             this.lockPage(show);
             show ? this.$nextTick(this.focusSearch) : this.opener?.focus();
@@ -399,6 +452,8 @@ export default {
                 this.opener = document.activeElement;
             }
 
+            // On the document: a button that disappears after the click (a removed line) takes the focus out of the window.
+            document[locked ? 'addEventListener' : 'removeEventListener']('keydown', this.escape);
             document.documentElement.style.overflow = locked ? 'hidden' : '';
             document.getElementById('app')?.toggleAttribute('inert', locked);
         },
@@ -432,39 +487,8 @@ export default {
             return [item.sku, item.attributes.size].filter(Boolean).join(' · ');
         },
 
-        title(item) {
-            return this.local(item.title);
-        },
-
-        local(texts) {
-            return texts?.ro || Object.values(texts || {}).find(Boolean) || '';
-        },
-
-        /** In stock without a quantity = a product whose stock is not tracked. */
-        stock(available, quantity, unit, total = false) {
-            if (! available) {
-                return 'Fără stoc';
-            }
-
-            const label = total ? 'Stoc total' : 'În stoc';
-
-            return quantity > 0 ? `${label}: ${number(quantity)} ${unit || 'buc'}` : label;
-        },
-
-        stockColor(available) {
-            return available ? 'text-green-700 dark:text-green-400' : 'text-gray-500 dark:text-gray-400';
-        },
-
-        image(item) {
-            return item.image_versions?.small || item.first_image;
-        },
-
         plural(count, one, many) {
             return `${number(count)} ${count === 1 ? one : (count % 100 >= 20 || (count && count % 100 === 0)) ? `de ${many}` : many}`;
-        },
-
-        price(value) {
-            return `${(parseFloat(value) || 0).toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} lei`;
         },
     },
 };

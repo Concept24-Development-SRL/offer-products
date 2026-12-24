@@ -175,23 +175,22 @@
                                                     </template>
                                                     <dt class="text-gray-500 dark:text-gray-400">SKU</dt>
                                                     <dd class="m-0 break-words font-semibold text-gray-700 dark:text-gray-200">{{ item.default_variant?.sku }}</dd>
+                                                    <dt class="text-gray-500 dark:text-gray-400">{{ item.variants?.length > 1 ? 'Stoc total' : 'Stoc' }}</dt>
+                                                    <dd class="m-0 font-semibold tabular-nums" :class="stockColor(item.in_stock)" data-stock>{{ item.in_stock && item.stock > 0 ? quantityOf(item.stock, item.variants?.[0]?.um) : stock(item.in_stock) }}</dd>
                                                 </dl>
                                                 <sku-info v-if="! (item.variants?.length > 1)" class="mt-2" :sku="info[item.id]?.items[item.default_variant?.id]" />
                                                 <variant-list v-else class="mt-3 max-h-64 overflow-y-auto" tabindex="0" :info="info[item.id]" :item="item" :quantities="quantities" :busy="busy" @add="(...line) => $emit('add', ...line)" />
                                                 <div class="mt-auto flex items-end justify-between gap-2 pt-3">
                                                     <div class="min-w-0">
                                                         <div class="flex flex-wrap items-baseline gap-x-2 tabular-nums">
-                                                            <span class="whitespace-nowrap text-base font-bold text-gray-800 dark:text-gray-100" data-price>{{ price(item.price) }}</span>
-                                                            <s v-if="item.price_old > item.price" class="whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">{{ price(item.price_old) }}</s>
+                                                            <span class="whitespace-nowrap text-sm font-bold text-gray-800 dark:text-gray-100" data-price><small v-if="productPrice(item).from" class="text-xs font-normal">de la </small>{{ price(productPrice(item).value) }}</span>
+                                                            <s v-if="item.price_old > item.price && ! productPrice(item).from" class="whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">{{ price(item.price_old) }}</s>
                                                         </div>
-                                                        <span class="mt-1 flex items-center gap-2 text-sm tabular-nums" :class="stockColor(item.in_stock)">
-                                                            <span class="h-2 w-2 shrink-0 rounded-full bg-current" aria-hidden="true"></span>{{ stock(item.in_stock, item.stock, item.variants?.[0]?.um, item.variants?.length > 1) }}
-                                                        </span>
                                                     </div>
                                                     <div class="flex shrink-0 gap-2">
-                                                    <button type="button" class="flex h-11 w-11 items-center justify-center rounded-md border border-solid border-gray-300 text-gray-600 transition-colors hover:border-primary-500 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:border-gray-600 dark:text-gray-300 dark:hover:text-primary-400" title="Vezi detaliile produsului" :aria-label="`Detalii ${title(item)}`" @click="openPreview(item, $event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="3" /></svg></button>
+                                                    <button type="button" class="flex h-9 w-9 items-center justify-center rounded-md border border-solid border-gray-300 text-gray-600 transition-colors hover:border-primary-500 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:border-gray-600 dark:text-gray-300 dark:hover:text-primary-400" title="Vezi detaliile produsului" :aria-label="`Detalii ${title(item)}`" @click="openPreview(item, $event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="3" /></svg></button>
                                                     <!-- With several variants, each SKU has its own button above. -->
-                                                    <add-button v-if="! (item.variants?.length > 1)" :busy="busy" :quantity="quantities[`${item.id}|${item.default_variant?.sku}`]" :label="`${title(item)}, SKU ${item.default_variant?.sku}`" @click="$emit('add', item)" />
+                                                    <add-button v-if="! (item.variants?.length > 1)" small :busy="busy" :quantity="quantities[`${item.id}|${item.default_variant?.sku}`]" :label="`${title(item)}, SKU ${item.default_variant?.sku}`" @click="$emit('add', item)" />
                                                     </div>
                                                 </div>
                                             </div>
@@ -291,7 +290,7 @@ import ProductPreview from './ProductPreview';
 import SkuInfo from './SkuInfo';
 import StatusBadge from './StatusBadge';
 import VariantList from './VariantList';
-import { image, missingCosts, number, percent, price, profitColor, stock, stockColor, title } from '../format';
+import { image, missingCosts, number, percent, price, productPrice, profitColor, quantityOf, stock, stockColor, title } from '../format';
 
 const PRICE_STEPS = [100, 500, 1000, 2500, 5000];
 const plain = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -379,7 +378,7 @@ export default {
     },
 
     methods: {
-        image, missingCosts, percent, price, profitColor, stock, stockColor, title,
+        image, missingCosts, percent, price, productPrice, profitColor, quantityOf, stock, stockColor, title,
 
         /** Status, blocked stock and purchase price are not in the search index: they come from the platform, for the products on screen. */
         loadInfo(items) {

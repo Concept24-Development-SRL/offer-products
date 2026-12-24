@@ -46,8 +46,8 @@
                     <div class="mt-4 flex items-center justify-between gap-4">
                         <div>
                             <div class="flex flex-wrap items-baseline gap-x-3 tabular-nums">
-                                <span class="whitespace-nowrap text-2xl font-bold text-gray-800 dark:text-gray-100">{{ price(item.price) }}</span>
-                                <s v-if="item.price_old > item.price" class="whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">{{ price(item.price_old) }}</s>
+                                <span class="whitespace-nowrap text-2xl font-bold text-gray-800 dark:text-gray-100"><small v-if="productPrice(item).from" class="text-xs font-normal">de la </small>{{ price(productPrice(item).value) }}</span>
+                                <s v-if="item.price_old > item.price && ! productPrice(item).from" class="whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">{{ price(item.price_old) }}</s>
                             </div>
                             <span class="mt-1 flex items-center gap-2 text-sm tabular-nums" :class="stockColor(item.in_stock)">
                                 <span class="h-2 w-2 shrink-0 rounded-full bg-current" aria-hidden="true"></span>{{ stock(item.in_stock, item.stock, item.variants?.[0]?.um, manyVariants) }}
@@ -108,7 +108,7 @@ import AddButton from './AddButton';
 import SkuInfo from './SkuInfo';
 import StatusBadge from './StatusBadge';
 import VariantList from './VariantList';
-import { image, local, price, stock, stockColor, title } from '../format';
+import { image, local, price, productPrice, stock, stockColor, title } from '../format';
 
 export default {
     components: { AddButton, SkuInfo, StatusBadge, VariantList },
@@ -148,7 +148,7 @@ export default {
     },
 
     methods: {
-        image, local, price, stock, stockColor, title,
+        image, local, price, productPrice, stock, stockColor, title,
 
         load() {
             this.failed = false;

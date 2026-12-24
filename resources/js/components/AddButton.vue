@@ -8,12 +8,12 @@
         :aria-label="`Adaugă la ofertă ${label}`"
     >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-5 w-5" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-        <span v-if="quantity" class="absolute flex h-5 min-w-5 items-center justify-center rounded-full border border-solid border-white bg-gray-800 px-1 text-xs font-bold tabular-nums text-white dark:border-gray-800 dark:bg-gray-100 dark:text-gray-900" :class="small ? '-left-3 top-2' : '-right-2 -top-2'" data-quantity>{{ quantity }}</span>
+        <span v-if="quantity" class="absolute flex h-5 min-w-5 items-center justify-center rounded-full border border-solid border-white bg-gray-800 px-1 text-xs font-bold tabular-nums text-white dark:border-gray-800 dark:bg-gray-100 dark:text-gray-900" :class="quantityLeft ? '-left-3 top-2' : '-right-2 -top-2'" data-quantity>{{ quantity }}</span>
     </button>
 </template>
 
 <script>
 export default {
-    props: { busy: Boolean, small: Boolean, quantity: [Number, String], label: { type: String, required: true } },
+    props: { busy: Boolean, small: Boolean, quantityLeft: Boolean, quantity: [Number, String], label: { type: String, required: true } },
 };
 </script>

@@ -2,6 +2,14 @@ export const number = value => value.toLocaleString('ro-RO');
 
 export const price = value => `${(parseFloat(value) || 0).toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} lei`;
 
+/** The price of a product: with SKUs at different prices, the lowest one, shown as „de la”. */
+export function productPrice(item) {
+    const prices = (item.variants || []).map(variant => parseFloat(variant.price_selling?.price)).filter(Boolean);
+    const lowest = Math.min(...prices);
+
+    return lowest < Math.max(...prices) ? { from: true, value: lowest } : { from: false, value: item.price };
+}
+
 export const local = texts => texts?.ro || Object.values(texts || {}).find(Boolean) || '';
 
 export const title = item => local(item.title);
@@ -16,8 +24,10 @@ export function stock(available, quantity, unit, total = false) {
 
     const label = total ? 'Stoc total' : 'În stoc';
 
-    return quantity > 0 ? `${label}: ${number(quantity)} ${unit || 'buc'}` : label;
+    return quantity > 0 ? `${label}: ${quantityOf(quantity, unit)}` : label;
 }
+
+export const quantityOf = (quantity, unit) => `${number(quantity)} ${unit || 'buc'}`;
 
 export const stockColor = available => available ? 'text-green-700 dark:text-green-400' : 'text-gray-500 dark:text-gray-400';
 

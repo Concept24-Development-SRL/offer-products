@@ -48,6 +48,7 @@ The assets are built inside the platform, from `packages/concept24/offer-product
 
 | Version | Changes |
 |---|---|
+| 1.0.4 | Product card: stock on its own row under the SKU, smaller price and buttons; with several SKUs, the price of the card is the lowest one („de la”). |
 | 1.0.3 | Public / Draft status, blocked stock, purchase price and gross margin per SKU, gross profit of the offer (window, form and offer page). Needs the platform route `GET crm/offer/products`. Product preview (eye button, photo or title): gallery, technical specifications, description, technical documents, add buttons. Needs the platform route `GET crm/offer/product/{id}`. Esc works after a line is removed too |
 | 1.0.2 | Each variant (SKU) has its own add button (sends `product_item_id`); brand search; applied filters above the search box, removable one by one; the chosen category is marked; the extra discount shows above the total |
 | 1.0.1 | New product window: three columns, filters, sorting, pagination, stock and price per variant. Bootstrap and Element Plus removed. A refused product no longer empties the offer on screen |

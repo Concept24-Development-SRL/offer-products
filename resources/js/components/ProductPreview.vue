@@ -11,16 +11,29 @@
             <div class="grid gap-8 md:grid-cols-2 md:grid-rows-[auto_minmax(0,1fr)]">
                 <div role="group" aria-label="Galeria foto">
                     <!-- White behind the photo in dark mode too: product photos have a white background. -->
-                    <div class="flex h-80 items-center justify-center rounded-xl border border-solid border-gray-200 bg-white p-4 dark:border-gray-700 xl:h-96">
-                        <a v-if="photo" :href="photo.full" target="_blank" rel="noopener" class="flex h-full w-full items-center justify-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" title="Deschide poza la mărimea ei" data-photo>
-                            <!-- The small version stays behind until the large one arrives. -->
-                            <img :key="photo.large" :src="photo.large" :alt="`${title(item)}, poza ${selected + 1} din ${details.gallery.length}`" class="h-full w-full bg-contain bg-center bg-no-repeat object-contain" :style="{ backgroundImage: `url(${JSON.stringify(photo.small)})` }">
-                        </a>
-                        <img v-else :src="image(item)" alt="" class="max-h-full max-w-full object-contain">
+                    <div class="relative h-80 overflow-hidden rounded-xl border border-solid border-gray-200 bg-white dark:border-gray-700 xl:h-96" @keydown.left.prevent="show(selected - 1)" @keydown.right.prevent="show(selected + 1)">
+                        <template v-if="details?.gallery.length">
+                            <!-- The browser's own scrolling: swipe on touch and trackpad, arrows and thumbnails for the rest. -->
+                            <div ref="track" class="flex h-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] motion-safe:scroll-smooth" @scroll.passive="scrolled">
+                                <div v-for="(picture, i) in details.gallery" :key="picture.full" class="h-full w-full shrink-0 snap-center p-4">
+                                    <!-- The small version stays behind until the large one arrives. -->
+                                    <img :src="picture.large" :alt="`${title(item)}, poza ${i + 1} din ${details.gallery.length}`" :loading="i ? 'lazy' : 'eager'" class="h-full w-full bg-contain bg-center bg-no-repeat object-contain" :style="{ backgroundImage: `url(${JSON.stringify(picture.small)})` }" data-photo>
+                                </div>
+                            </div>
+                            <template v-if="details.gallery.length > 1">
+                                <button type="button" class="absolute left-3 top-1/2 -mt-[22px] flex h-11 w-11 items-center justify-center rounded-full border border-solid border-gray-200 bg-white text-gray-700 shadow transition-colors hover:border-primary-500 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" aria-label="Poza anterioară" @click="show(selected - 1)">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+                                </button>
+                                <button type="button" class="absolute right-3 top-1/2 -mt-[22px] flex h-11 w-11 items-center justify-center rounded-full border border-solid border-gray-200 bg-white text-gray-700 shadow transition-colors hover:border-primary-500 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" aria-label="Poza următoare" @click="show(selected + 1)">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+                                </button>
+                            </template>
+                        </template>
+                        <img v-else :src="image(item)" alt="" class="h-full w-full object-contain p-4">
                     </div>
                     <ul v-if="details?.gallery.length > 1" class="m-0 mt-3 flex list-none flex-wrap gap-2 p-0" aria-label="Pozele produsului">
                         <li v-for="(picture, i) in details.gallery" :key="picture.full">
-                            <button type="button" class="flex h-16 w-16 items-center justify-center rounded-md border-2 border-solid bg-white p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" :class="i === selected ? 'border-primary-500' : 'border-gray-200 hover:border-gray-400'" :aria-label="`Poza ${i + 1}`" :aria-current="i === selected || null" @click="selected = i">
+                            <button type="button" class="flex h-16 w-16 items-center justify-center rounded-md border-2 border-solid bg-white p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" :class="i === selected ? 'border-primary-500' : 'border-gray-200 hover:border-gray-400'" :aria-label="`Poza ${i + 1}`" :aria-current="i === selected || null" @click="show(i)">
                                 <img :src="picture.small" alt="" loading="lazy" class="max-h-full max-w-full object-contain">
                             </button>
                         </li>
@@ -29,7 +42,7 @@
 
                 <div class="min-w-0 md:row-span-2">
                     <div class="flex items-center gap-3">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ item.brand }}</span>
+                        <span v-if="item.brand" class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ item.brand }}</span>
                         <status-badge :info="info" />
                     </div>
                     <h3 id="offer-preview-title" class="mt-1 text-xl font-semibold leading-snug text-gray-800 dark:text-gray-100">{{ title(item) }}</h3>
@@ -126,10 +139,6 @@ export default {
             return this.item.variants?.length > 1;
         },
 
-        photo() {
-            return this.details?.gallery[this.selected];
-        },
-
         specs() {
             return this.details.specs
                 .map(group => ({
@@ -155,6 +164,22 @@ export default {
             Nova.request().get(`/crm/offer/product/${this.item.id}`)
                 .then(({ data }) => this.details = data)
                 .catch(() => this.failed = true);
+        },
+
+        /** After the last photo comes the first one. */
+        show(index) {
+            const { track } = this.$refs;
+
+            if (track) {
+                this.selected = (index + this.details.gallery.length) % this.details.gallery.length;
+                track.scrollLeft = this.selected * track.clientWidth;
+            }
+        },
+
+        /** After a swipe; waits for the end of the scrolling, so the photos passed on the way are not marked. */
+        scrolled({ currentTarget: track }) {
+            clearTimeout(this.settled);
+            this.settled = setTimeout(() => this.selected = Math.round(track.scrollLeft / track.clientWidth) || 0, 120);
         },
     },
 };

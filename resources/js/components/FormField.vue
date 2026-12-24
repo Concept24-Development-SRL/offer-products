@@ -20,7 +20,7 @@
                             <th class="text-right table-head">Preț vânzare</th>
                             <th class="text-right table-head">Preț client</th>
                             <th class="text-right table-head">Cant.</th>
-                            <th class="text-right table-head">Discount / adaos</th>
+                            <th class="text-right table-head">Discount / majorare</th>
                             <th class="text-right table-head">Total</th>
                             <th v-if="profit" class="text-right table-head">Marjă brută<small>Fără TVA</small></th>
                             <th class="table-head"><span class="sr-only">Scoate din ofertă</span></th>
@@ -51,7 +51,7 @@
                             <td class="text-right"><div class="offer-main font-bold">{{ amount(cart_item.total) }}</div></td>
                             <td v-if="profit" class="text-right" data-line-margin>
                                 <template v-if="profit.lines[cart_item.id]">
-                                    <div class="offer-main" :class="profitColor(profit.lines[cart_item.id].profit)">{{ amount(profit.lines[cart_item.id].profit) }} ({{ percent(profit.lines[cart_item.id].margin) }})<help-tip label="Marjă brută" :text="marginHelp(profit.lines[cart_item.id], cart_item.quantity)" /></div>
+                                    <div class="offer-main" :class="profitColor(profit.lines[cart_item.id].profit)">{{ amount(profit.lines[cart_item.id].profit) }} ({{ percent(profit.lines[cart_item.id].margin) }})<help-tip label="Marjă brută" :text="marginHelp(profit.lines[cart_item.id], cart_item.total)" /></div>
                                     <small>Preț achiziție: {{ amount(profit.lines[cart_item.id].purchase) }}<help-tip label="Preț achiziție" :text="purchaseHelp" /></small>
                                 </template>
                                 <template v-else>

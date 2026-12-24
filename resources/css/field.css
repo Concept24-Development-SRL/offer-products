@@ -20,12 +20,14 @@
 }
 
 .offer-help .v-popper__inner {
-    max-width: 280px;
+    max-width: 340px;
     padding: 10px 12px;
     border: 1px solid rgba(var(--colors-gray-200));
     border-radius: 8px;
     font-size: 13px;
     line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    white-space: pre-line;
 }
 
 .offer-help .v-popper__inner:is(.dark *) {

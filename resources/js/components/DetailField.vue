@@ -8,7 +8,7 @@
                 <th class="text-right table-head">Preț vânzare</th>
                 <th class="text-right table-head">Preț client</th>
                 <th class="text-right table-head">Cant.</th>
-                <th class="text-right table-head">Discount / adaos</th>
+                <th class="text-right table-head">Discount / majorare</th>
                 <th class="text-right table-head">Total</th>
             </tr>
             </thead>

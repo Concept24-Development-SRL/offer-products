@@ -46,6 +46,7 @@ The assets are built inside the platform, from `packages/concept24/offer-product
 
 | Version | Changes |
 |---|---|
+| 1.0.2 | Each variant (SKU) has its own add button (sends `product_item_id`); brand search; applied filters above the search box, removable one by one; the chosen category is marked; the extra discount shows above the total |
 | 1.0.1 | New product window: three columns, filters, sorting, pagination, stock and price per variant. Bootstrap and Element Plus removed. A refused product no longer empties the offer on screen |
 | 1.0.0 | First public version |
 

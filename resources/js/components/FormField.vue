@@ -52,6 +52,7 @@
                         </td>
                         <td class="o1-px-2 o1-py-2 o1-whitespace-nowrap o1-cursor-pointer dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-900">
                             {{ cart_item.name }}
+                            <div v-if="cart_item.attributes.size"><small>Variantă: {{ cart_item.attributes.size }}</small></div>
                         </td>
                         <td class="o1-px-2 o1-py-2 o1-whitespace-nowrap o1-cursor-pointer dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-900">
                             {{ formatPrice(cart_item.attributes.price_list) }}
@@ -216,8 +217,8 @@ export default {
             }).catch(() => Nova.error('Oferta nu a putut fi actualizată. Încearcă din nou.')).finally(() => this.busy = false);
         },
 
-        addToCart(item) {
-            this.send('post', `add/${this.field.offer_id}/${item.id}`);
+        addToCart(item, variant) {
+            this.send('post', `add/${this.field.offer_id}/${item.id}`, variant && {product_item_id: variant.id});
         },
         editCartItemQty(item) {
             this.send('post', `update/${this.field.offer_id}/${item.id}`, {qty: item.quantity, price: item.price});

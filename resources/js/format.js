@@ -1,6 +1,14 @@
 export const number = value => value.toLocaleString('ro-RO');
 
-export const price = value => `${(parseFloat(value) || 0).toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} lei`;
+export const amount = value => (parseFloat(value) || 0).toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export const price = value => `${amount(value)} lei`;
+
+/** What the client price takes off the selling price (−) or adds to it (+), on the whole line. */
+export const lineDiscount = ({ discount }) => `${discount < 0 ? '+' : ''}${amount(-discount)}`;
+
+/** The discounts given on the lines. A higher client price is already in the subtotal, so it is not taken out of it. */
+export const productsDiscount = items => Object.values(items || {}).reduce((sum, { discount }) => sum + Math.max(parseFloat(discount) || 0, 0), 0);
 
 /** The price of a product: with SKUs at different prices, the lowest one, shown as „de la”. */
 export function productPrice(item) {
@@ -35,7 +43,27 @@ export const percent = value => value === null || value === undefined ? '–' : 
 
 export const profitColor = value => value < 0 ? 'text-red-700 dark:text-red-400' : 'text-green-700 dark:text-green-400';
 
-/** What the profit of the offer leaves out. */
+export const purchaseHelp = 'Prețul fără TVA, completat în CMS pe fiecare variantă. Este o informație internă: nu apare în ofertă sau pe site.';
+
+/** The markup: the margin compared with the cost, the way sellers often quote it. */
+const markup = (profit, cost) => cost > 0 ? ` Raportată la achiziție (adaos comercial): ${percent(profit / cost * 100)}.` : '';
+
+/** The calculation of the gross margin of a SKU, with its own figures; with a quantity, of a whole line, after the extra discount. */
+export function marginHelp({ net, profit, purchase, vat_rate: rate }, quantity) {
+    const vat = rate === undefined ? '' : ` (TVA ${number(rate)}%)`;
+    const cost = purchase * (quantity || 1);
+
+    return `${quantity ? 'Vânzarea liniei' : 'Prețul de vânzare'} fără TVA${vat}${quantity ? ', după discountul suplimentar,' : ''} minus ${quantity > 1 ? `achiziția a ${number(Number(quantity))} bucăți` : 'prețul de achiziție'}: `
+        + `${price(net)} − ${price(cost)} = ${price(profit)}. Procentul este din vânzarea fără TVA.${markup(profit, cost)}`;
+}
+
+/** The same for the whole offer. Not the accounting gross profit, which also takes out the other expenses. */
+export function offerMarginHelp({ net, cost, profit, missing }) {
+    return `Vânzarea fără TVA, după discount, minus costul de achiziție${missing ? ' (doar liniile cu preț de achiziție)' : ''}: ${price(net)} − ${price(cost)} = ${price(profit)}. `
+        + `Procentul este din vânzarea fără TVA.${markup(profit, cost)} Transportul, salariile și alte cheltuieli nu sunt scăzute. Este o informație internă: nu apare în documentul ofertei.`;
+}
+
+/** What the margin of the offer leaves out. */
 export const missingCosts = count => count === 1
     ? '1 linie fără preț de achiziție nu e inclusă'
     : `${count}${count % 100 >= 20 || count % 100 === 0 ? ' de' : ''} linii fără preț de achiziție nu sunt incluse`;

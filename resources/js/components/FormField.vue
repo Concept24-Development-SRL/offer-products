@@ -11,131 +11,92 @@
             </div>
 
             <div>
-                <table class="w-full divide-y divide-gray-100 dark:divide-gray-900">
-                    <thead class="bg-gray-50 dark:bg-gray-800">
-                    <tr>
-                        <th class="text-left o1-uppercase o1-pl-5  text-gray-500 o1-tracking-wide table-head"></th>
-                        <th class="text-left o1-uppercase o1-pl-5  text-gray-500 o1-tracking-wide table-head">Cod</th>
-                        <th class="text-left  o1-px-2 o1-whitespace-nowrap o1-uppercase text-gray-500 o1-tracking-wide table-head">
-                            <span class="o1-py-2">Denumire</span>
-                        </th>
-                        <th class="text-left o1-px-2 o1-whitespace-nowrap o1-uppercase text-gray-500 o1-tracking-wide table-head">
-                            <span>Pret de lista</span>
-                        </th>
-                        <th class="text-left o1-px-2 o1-whitespace-nowrap o1-uppercase text-gray-500 o1-tracking-wide table-head">
-                            <span>Pret vanzare</span>
-                        </th>
-                        <th class="text-left o1-whitespace-nowrap o1-uppercase text-gray-500 o1-tracking-wide table-head">
-                            <span>Pret client</span>
-                        </th>
-                        <th class="text-left o1-whitespace-nowrap o1-uppercase text-gray-500 o1-tracking-wide table-head">
-                            <span>Cant.</span>
-                        </th>
-                        <th class="text-left o1-whitespace-nowrap o1-uppercase text-gray-500 o1-tracking-wide table-head">
-                            <span>Discount / Adaos</span>
-                        </th>
-                        <th class="text-left o1-whitespace-nowrap o1-uppercase text-gray-500 o1-tracking-wide table-head">
-                            <span>Total</span>
-                        </th>
-                        <th class="uppercase tracking-wide table-head">
-                            <span class="sr-only"></span>
-                        </th>
-                    </tr>
-                    </thead>
-                    <tbody class="o1-divide-y o1-divide-gray-100 dark:o1-divide-gray-700">
-                    <tr class="group" v-for="cart_item in this.cart_data.data.items">
-                        <td class="text-center">
-                            <img :src="cart_item.attributes.image" class="img-responsive rounded" width="50" />
-                        </td>
-                        <td class="text-left o1-py-2 o1-border-t border-gray-100 dark:border-gray-700 o1-px-2 o1-cursor-pointer td-fit o1-pl-5 o1-pr-5 dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-900">
-                            {{ cart_item.sku }}
-                        </td>
-                        <td class="o1-px-2 o1-py-2 o1-whitespace-nowrap o1-cursor-pointer dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-900">
-                            {{ cart_item.name }}
-                            <div v-if="cart_item.attributes.size"><small>Variantă: {{ cart_item.attributes.size }}</small></div>
-                        </td>
-                        <td class="o1-px-2 o1-py-2 o1-whitespace-nowrap o1-cursor-pointer dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-900">
-                            {{ formatPrice(cart_item.attributes.price_list) }}
-                        </td>
-                        <td class="o1-px-2 o1-py-2 o1-whitespace-nowrap o1-cursor-pointer dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-900">
-                            {{ formatPrice(cart_item.attributes.unit_price) }}
-                        </td>
-                        <td class="o1-px-2 o1-py-2 o1-whitespace-nowrap o1-cursor-pointer dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-900">
-                            <input type="number" step="0.01" class="w-full form-control form-input form-control-bordered" v-model="cart_item.price" @change="editCartItemQty(cart_item)">
-                            <div><small> Pret minim: {{formatPrice(cart_item.attributes.agent_price)}}</small></div>
-                            <div v-if="profit?.lines[cart_item.id]" data-line-margin>
-                                <div><small>Achiziție: {{ formatPrice(profit.lines[cart_item.id].purchase) }} fără TVA</small></div>
-                                <div><small>Marjă brută: <b :class="{'text-red-500': profit.lines[cart_item.id].profit < 0}">{{ percent(profit.lines[cart_item.id].margin) }}</b></small></div>
-                            </div>
-                        </td>
-                        <td class="o1-px-2 o1-py-2 o1-whitespace-nowrap o1-cursor-pointer dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-900">
-                            <input type="number" class="w-full form-control form-input form-control-bordered" v-model="cart_item.quantity" @change="editCartItemQty(cart_item)">
-                            <div><small>Stoc: {{cart_item.stock}}</small></div>
-                        </td>
-                        <td class="o1-px-2 o1-py-2 o1-whitespace-nowrap o1-cursor-pointer dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-900">
-                            {{ formatPrice((cart_item.discount)*(-1)) }}
-                        </td>
-                        <td class="o1-px-2 o1-py-2 o1-whitespace-nowrap o1-cursor-pointer dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-900 text-xs">
-                            {{ formatPrice(cart_item.total) }}
-                        </td>
-                        <td class="o1-py-2 o1-cursor-pointer o1-px-2 td-fit o1-text-right o1-align-middle dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-900">
-                            <div class="o1-flex o1-items-center o1-justify-end o1-space-x-0 text-gray-400">
-                                <button type="button" class="toolbar-button hover:o1-text-primary-500 o1-px-2 disabled:o1-opacity-50 disabled:o1-pointer-events-none v-popper--has-tooltip" @click="deleteCartItem(cart_item.id)">
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                                         stroke="currentColor" width="24" height="24" class="inline-block"
-                                         role="presentation">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                                    </svg>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                    </tbody>
+                <div class="offer-lines">
+                    <table class="w-full">
+                        <thead class="bg-gray-50 dark:bg-gray-800">
+                        <tr class="o1-uppercase text-gray-500 o1-tracking-wide">
+                            <th class="text-left table-head">Produs</th>
+                            <th class="text-right table-head">Preț de&nbsp;listă</th>
+                            <th class="text-right table-head">Preț vânzare</th>
+                            <th class="text-right table-head">Preț client</th>
+                            <th class="text-right table-head">Cant.</th>
+                            <th class="text-right table-head">Discount / adaos</th>
+                            <th class="text-right table-head">Total</th>
+                            <th v-if="profit" class="text-right table-head">Marjă brută<small>Fără TVA</small></th>
+                            <th class="table-head"><span class="sr-only">Scoate din ofertă</span></th>
+                        </tr>
+                        </thead>
+                        <tbody class="o1-divide-y o1-divide-gray-100 dark:o1-divide-gray-700">
+                        <tr v-for="cart_item in cart_data.data.items" :key="cart_item.id">
+                            <td class="offer-product">
+                                <div class="offer-main">
+                                    <img v-if="cart_item.attributes.image" :src="cart_item.attributes.image" class="rounded" width="40" height="40" alt="" />
+                                    <div>
+                                        {{ cart_item.name }}
+                                        <small>{{ cart_item.sku }}<template v-if="cart_item.attributes.size"> · {{ cart_item.attributes.size }}</template></small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="text-right"><div class="offer-main">{{ amount(cart_item.attributes.price_list) }}</div></td>
+                            <td class="text-right"><div class="offer-main">{{ amount(cart_item.attributes.unit_price) }}</div></td>
+                            <td class="text-right">
+                                <input type="number" step="0.01" :aria-label="`Preț client, ${cart_item.sku}`" class="offer-price form-control form-input form-control-bordered" v-model="cart_item.price" @change="editCartItemQty(cart_item)">
+                                <small>Preț minim: {{ amount(cart_item.attributes.agent_price) }}</small>
+                            </td>
+                            <td class="text-right">
+                                <input type="number" :aria-label="`Cantitate, ${cart_item.sku}`" class="offer-quantity form-control form-input form-control-bordered" v-model="cart_item.quantity" @change="editCartItemQty(cart_item)">
+                                <small>Stoc: {{ cart_item.stock }}</small>
+                            </td>
+                            <td class="text-right"><div class="offer-main">{{ lineDiscount(cart_item) }}</div></td>
+                            <td class="text-right"><div class="offer-main font-bold">{{ amount(cart_item.total) }}</div></td>
+                            <td v-if="profit" class="text-right" data-line-margin>
+                                <template v-if="profit.lines[cart_item.id]">
+                                    <div class="offer-main" :class="profitColor(profit.lines[cart_item.id].profit)">{{ amount(profit.lines[cart_item.id].profit) }} ({{ percent(profit.lines[cart_item.id].margin) }})<help-tip label="Marjă brută" :text="marginHelp(profit.lines[cart_item.id], cart_item.quantity)" /></div>
+                                    <small>Preț achiziție: {{ amount(profit.lines[cart_item.id].purchase) }}<help-tip label="Preț achiziție" :text="purchaseHelp" /></small>
+                                </template>
+                                <template v-else>
+                                    <div class="offer-main">–</div>
+                                    <small>Fără preț achiziție</small>
+                                </template>
+                            </td>
+                            <td class="text-right">
+                                <div class="offer-main text-gray-400">
+                                    <button type="button" class="toolbar-button hover:o1-text-primary-500 o1-px-2 disabled:o1-opacity-50 disabled:o1-pointer-events-none" :aria-label="`Scoate din ofertă ${cart_item.name}, ${cart_item.sku}`" @click="deleteCartItem(cart_item.id)">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                             stroke="currentColor" width="24" height="24" class="inline-block"
+                                             aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
 
-                    <thead class="bg-gray-50 dark:bg-gray-800">
-                    <tr v-show="cart_data.data.total_quantity>0">
-                        <th colspan="6"></th>
-                        <th class="text-left o1-px-2 o1-whitespace-nowrap o1-uppercase text-gray-500 o1-tracking-wide o1-py-2 mt-1">Discount suplimentar</th>
-                        <th class="text-left o1-px-2 o1-py-2">
-                            <input type="number" min="0" step="0.01" class="w-1/2 form-control form-input form-control-bordered py-2" v-model="cart_data.data.general_discount" @change="editOfferDiscount()">
-                        </th>
-                        <td></td>
-                        <td></td>
-                    </tr>
-                    <tr v-show="cart_data.data.discount!=0 && cart_data.data.total_quantity>0">
-                        <th colspan="6"></th>
-                        <th class="text-left o1-px-2 o1-whitespace-nowrap o1-uppercase text-gray-500 o1-tracking-wide o1-py-2">
-                            <span v-if="cart_data.data.discount>0" class="text-danger">DISCOUNT OFERTA</span>
-                            <span v-else class="text-success">ADAOS OFERTA</span>
-                        </th>
-                        <th class="text-left uppercase tracking-wide px-2 py-2" :class="(cart_data.data.discount>0)?'text-danger':'text-success'">
-                            {{ formatPrice(cart_data.data.discount*(-1)) }}
-                        </th>
-                        <th></th>
-                        <th></th>
-                    </tr>
-                    <tr>
-                        <th colspan="6"></th>
-                        <th class="text-left o1-px-2 o1-whitespace-nowrap o1-uppercase text-gray-500 o1-tracking-wide o1-py-2">
-                            TOTAL OFERTA
-                        </th>
-                        <th class="text-left uppercase tracking-wide px-2 py-2 text-xl">
-                            {{ formatPrice(cart_data.data.total)}}
-                        </th>
-                        <th></th>
-                        <th></th>
-                    </tr>
-                    <tr v-if="profit && cart_data.data.total_quantity>0" data-profit>
-                        <th colspan="6"></th>
-                        <th class="text-left o1-px-2 o1-whitespace-nowrap o1-uppercase text-gray-500 o1-tracking-wide o1-py-2" title="Vânzarea fără TVA, după discount, minus prețul de achiziție. Informație internă: nu apare în documentul ofertei.">PROFIT BRUT</th>
-                        <th colspan="3" class="text-left px-2 py-2">
-                            <span v-if="profit.profit !== null" :class="{'text-red-500': profit.profit < 0}">{{ formatPrice(profit.profit) }} ({{ percent(profit.margin) }})</span>
-                            <div v-if="profit.missing"><small class="font-normal">{{ profit.profit === null ? 'Lipsesc prețurile de achiziție' : missingCosts(profit.missing) }}</small></div>
-                        </th>
-                    </tr>
-                    </thead>
-                </table>
+                    <table v-show="cart_data.data.total_quantity > 0" class="offer-totals">
+                        <tbody>
+                        <tr>
+                            <th>Subtotal</th>
+                            <td>{{ price(cart_data.data.sub_total) }}</td>
+                        </tr>
+                        <tr v-if="productsDiscount(cart_data.data.items)">
+                            <th>Discount pe produse</th>
+                            <td>{{ price(-productsDiscount(cart_data.data.items)) }}</td>
+                        </tr>
+                        <tr>
+                            <th>Discount suplimentar</th>
+                            <td><input type="number" min="0" step="0.01" aria-label="Discount suplimentar, în lei" class="offer-price form-control form-input form-control-bordered" v-model="cart_data.data.general_discount" @change="editOfferDiscount()"></td>
+                        </tr>
+                        <tr class="offer-total">
+                            <th>Total ofertă<small>Cu TVA</small></th>
+                            <td>{{ price(cart_data.data.total) }}</td>
+                        </tr>
+                        <offer-margin v-if="profit" :profit="profit" />
+                        </tbody>
+                    </table>
+                </div>
 
                 <product-picker
                     v-if="picker_opened"
@@ -157,11 +118,13 @@
 
 <script>
 import {FormField, HandlesValidationErrors} from 'laravel-nova';
+import HelpTip from './HelpTip';
+import OfferMargin from './OfferMargin';
 import ProductPicker from './ProductPicker';
-import {missingCosts, percent} from '../format';
+import {amount, lineDiscount, marginHelp, percent, price, productsDiscount, profitColor, purchaseHelp} from '../format';
 
 export default {
-    components: {ProductPicker},
+    components: {HelpTip, OfferMargin, ProductPicker},
 
     mixins: [FormField, HandlesValidationErrors],
 
@@ -169,6 +132,7 @@ export default {
 
     data() {
         return {
+            purchaseHelp,
             show_products: false,
             picker_opened: false,
             busy: false,
@@ -198,7 +162,7 @@ export default {
         },
     },
     methods: {
-        missingCosts, percent,
+        amount, lineDiscount, marginHelp, percent, price, productsDiscount, profitColor,
 
         /*
          * Set the initial, internal value for the field.
@@ -253,9 +217,6 @@ export default {
         cartDetails() {
             this.send('get', `details/${this.field.offer_id}`);
         },
-        formatPrice(value) {
-            return parseFloat(value).toFixed(2);
-        }
     },
 }
 </script>

@@ -48,6 +48,7 @@ The assets are built inside the platform, from `packages/concept24/offer-product
 
 | Version | Changes |
 |---|---|
+| 1.0.6 | „Marjă brută” instead of „Profit brut”, with the calculation explained next to every figure; one table layout for the form and the offer page: product in one column, figures aligned to the right, margin in its own column, totals that add up (subtotal, discount on products, extra discount, total with VAT); Public / Draft on the photo. The explanation shows the VAT rate with a platform that sends `vat_rate`, `net` and `cost` |
 | 1.0.5 | Filter order in the product window: availability, categories, brand, price |
 | 1.0.4 | Product card: stock on its own row under the SKU, smaller price and buttons; with several SKUs, the price of the card is the lowest one („de la”). |
 | 1.0.3 | Public / Draft status, blocked stock, purchase price and gross margin per SKU, gross profit of the offer (window, form and offer page). Needs the platform route `GET crm/offer/products`. Product preview (eye button, photo or title): gallery, technical specifications, description, technical documents, add buttons. Needs the platform route `GET crm/offer/product/{id}`. Esc works after a line is removed too |

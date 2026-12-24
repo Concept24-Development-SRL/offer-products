@@ -1,1 +1,118 @@
 @tailwind utilities;
+
+/* The explanation of a figure: 24px to tap, without making its row taller. Its bubble is attached to <body>, outside the window. */
+.offer-help-button {
+    display: inline-flex;
+    width: 24px;
+    height: 24px;
+    margin: -6px 0;
+    padding: 4px;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    border-radius: 9999px;
+    color: rgba(var(--colors-gray-500));
+    cursor: help;
+}
+
+.offer-help-button:is(:hover, :focus-visible) {
+    color: rgba(var(--colors-primary-500));
+}
+
+.offer-help .v-popper__inner {
+    max-width: 280px;
+    padding: 10px 12px;
+    border: 1px solid rgba(var(--colors-gray-200));
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.offer-help .v-popper__inner:is(.dark *) {
+    border-color: rgba(var(--colors-gray-700));
+}
+
+/* The offer on the form and on its page: every cell has its value on the first line and its detail on the second one, so the inputs stay aligned. */
+.offer-lines {
+    overflow-x: auto;
+}
+
+.offer-lines :is(th, td) {
+    padding: 8px;
+    vertical-align: top;
+    font-variant-numeric: tabular-nums;
+}
+
+.offer-lines :is(td, small, .offer-total th) {
+    white-space: nowrap;
+}
+
+.offer-lines small {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 20px;
+}
+
+.offer-lines .offer-main {
+    display: flex;
+    min-height: 36px;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.offer-lines td.offer-product {
+    min-width: 200px;
+    white-space: normal;
+}
+
+.offer-lines .offer-product .offer-main {
+    gap: 12px;
+    justify-content: flex-start;
+}
+
+.offer-lines .offer-product img {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    object-fit: contain;
+}
+
+.offer-lines input {
+    text-align: right;
+}
+
+.offer-price {
+    width: 112px;
+}
+
+.offer-quantity {
+    width: 72px;
+}
+
+.offer-lines .offer-totals {
+    min-width: 360px;
+    margin: 16px 0 0 auto;
+}
+
+.offer-lines .offer-totals :is(th, td) {
+    text-align: right;
+    vertical-align: baseline;
+}
+
+.offer-totals th {
+    font-weight: 600;
+}
+
+.offer-totals .offer-total :is(th, td) {
+    border-top: 1px solid rgba(var(--colors-gray-200));
+    font-weight: 700;
+}
+
+.offer-totals .offer-total td {
+    font-size: 20px;
+}
+
+.offer-totals .offer-total :is(th, td):is(.dark *) {
+    border-color: rgba(var(--colors-gray-700));
+}

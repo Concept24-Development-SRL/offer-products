@@ -5,18 +5,21 @@
             Stoc blocat
         </p>
         <template v-if="sku.purchase">
-            <p class="text-gray-500 dark:text-gray-400">Achiziție: <span class="whitespace-nowrap font-semibold text-gray-700 dark:text-gray-200">{{ price(sku.purchase) }}</span> fără TVA</p>
-            <p class="text-gray-500 dark:text-gray-400">Marjă brută: <span class="whitespace-nowrap font-semibold" :class="profitColor(sku.profit)">{{ percent(sku.margin) }} ({{ price(sku.profit) }})</span></p>
+            <p class="text-gray-500 dark:text-gray-400">Preț achiziție: <span class="whitespace-nowrap font-semibold text-gray-700 dark:text-gray-200">{{ price(sku.purchase) }}</span> <span class="whitespace-nowrap">fără TVA<help-tip label="Preț achiziție" :text="purchaseHelp" /></span></p>
+            <p class="text-gray-500 dark:text-gray-400">Marjă brută: <span class="whitespace-nowrap font-semibold" :class="profitColor(sku.profit)">{{ price(sku.profit) }} ({{ percent(sku.margin) }})<help-tip label="Marjă brută" :text="marginHelp(sku)" /></span></p>
         </template>
     </div>
 </template>
 
 <script>
-import { percent, price, profitColor } from '../format';
+import HelpTip from './HelpTip';
+import { marginHelp, percent, price, profitColor, purchaseHelp } from '../format';
 
 /** Internal data of a SKU: purchase price and margin come only for users with the right to see them. */
 export default {
+    components: { HelpTip },
     props: { sku: Object },
-    methods: { percent, price, profitColor },
+    data: () => ({ purchaseHelp }),
+    methods: { marginHelp, percent, price, profitColor },
 };
 </script>

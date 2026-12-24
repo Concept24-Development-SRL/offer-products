@@ -155,16 +155,14 @@
                                             <!-- White behind the photo in dark mode too: product photos have a white background. -->
                                             <div class="relative flex h-32 items-center justify-center border-0 border-b border-solid border-gray-200 bg-white p-3 dark:border-gray-700">
                                                 <span v-if="item.discount > 0" class="absolute left-2 top-2 rounded bg-gray-100 px-2 py-1 text-xs font-bold text-gray-800">-{{ item.discount }}%</span>
+                                                <status-badge class="pointer-events-none absolute right-2 top-2" :info="info[item.id]" />
                                                 <!-- The mouse shortcut of the eye button below. -->
                                                 <button type="button" tabindex="-1" aria-hidden="true" class="flex h-full w-full cursor-pointer items-center justify-center" @click="openPreview(item, $event)">
                                                     <img :src="image(item)" alt="" loading="lazy" class="max-h-full max-w-full object-contain">
                                                 </button>
                                             </div>
                                             <div class="flex flex-1 flex-col p-4">
-                                                <div class="flex items-center justify-between gap-2">
-                                                    <span class="truncate text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ item.brand }}</span>
-                                                    <status-badge :info="info[item.id]" />
-                                                </div>
+                                                <p v-if="item.brand" class="truncate text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ item.brand }}</p>
                                                 <h3 class="mt-1 text-sm font-semibold leading-snug text-gray-800 dark:text-gray-100">
                                                     <button type="button" class="rounded text-left hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:text-primary-400" :title="title(item)" @click="openPreview(item, $event)"><span class="line-clamp-3">{{ title(item) }}</span></button>
                                                 </h3>
@@ -261,15 +259,15 @@
                                 <span class="font-semibold tabular-nums">{{ price(-cart.general_discount) }}</span>
                             </div>
                             <div class="flex items-baseline justify-between">
-                                <span class="text-sm">Total ofertă</span>
+                                <span class="text-sm">Total ofertă<small class="block text-xs text-gray-500 dark:text-gray-400">cu TVA</small></span>
                                 <span class="text-xl font-bold tabular-nums text-gray-800 dark:text-gray-100">{{ price(cart.total) }}</span>
                             </div>
                             <div v-if="cart.profit && offerItems.length" class="mt-2 text-sm" data-profit>
-                                <div v-if="cart.profit.profit !== null" class="flex items-baseline justify-between gap-2" title="Vânzarea fără TVA, după discount, minus prețul de achiziție">
-                                    <span>Profit brut</span>
-                                    <span class="font-semibold tabular-nums" :class="profitColor(cart.profit.profit)">{{ price(cart.profit.profit) }} ({{ percent(cart.profit.margin) }})</span>
+                                <div v-if="cart.profit.profit !== null" class="flex items-baseline justify-between gap-2">
+                                    <span>Marjă brută<help-tip label="Marjă brută" :text="offerMarginHelp(cart.profit)" /><small class="block text-xs text-gray-500 dark:text-gray-400">fără TVA</small></span>
+                                    <span class="whitespace-nowrap font-semibold tabular-nums" :class="profitColor(cart.profit.profit)">{{ price(cart.profit.profit) }} ({{ percent(cart.profit.margin) }})</span>
                                 </div>
-                                <p v-if="cart.profit.missing" class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ cart.profit.profit === null ? 'Profitul brut nu se poate calcula: lipsesc prețurile de achiziție.' : `${missingCosts(cart.profit.missing)}.` }}</p>
+                                <p v-if="cart.profit.missing" class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ cart.profit.profit === null ? 'Marja brută nu se poate calcula: lipsesc prețurile de achiziție.' : `${missingCosts(cart.profit.missing)}.` }}</p>
                             </div>
                             <button type="button" class="mt-4 min-h-11 w-full rounded-md bg-primary-600 px-4 text-sm font-bold text-white transition-colors hover:bg-primary-700 dark:bg-primary-500 dark:hover:bg-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:text-gray-900" @click="$emit('close')">Înapoi la ofertă</button>
                         </div>
@@ -286,17 +284,18 @@ import { liteClient as algoliasearch } from 'algoliasearch/lite';
 import { markRaw } from 'vue';
 import AddButton from './AddButton';
 import CategoryTree from './CategoryTree';
+import HelpTip from './HelpTip';
 import ProductPreview from './ProductPreview';
 import SkuInfo from './SkuInfo';
 import StatusBadge from './StatusBadge';
 import VariantList from './VariantList';
-import { image, missingCosts, number, percent, price, productPrice, profitColor, quantityOf, stock, stockColor, title } from '../format';
+import { image, missingCosts, number, offerMarginHelp, percent, price, productPrice, profitColor, quantityOf, stock, stockColor, title } from '../format';
 
 const PRICE_STEPS = [100, 500, 1000, 2500, 5000];
 const plain = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 export default {
-    components: { AddButton, AisClearRefinements, AisConfigure, AisCurrentRefinements, AisHits, AisInstantSearch, AisPagination, AisRefinementList, AisSearchBox, AisSortBy, AisStats, CategoryTree, ProductPreview, SkuInfo, StatusBadge, VariantList },
+    components: { AddButton, AisClearRefinements, AisConfigure, AisCurrentRefinements, AisHits, AisInstantSearch, AisPagination, AisRefinementList, AisSearchBox, AisSortBy, AisStats, CategoryTree, HelpTip, ProductPreview, SkuInfo, StatusBadge, VariantList },
 
     props: {
         show: Boolean,
@@ -378,7 +377,7 @@ export default {
     },
 
     methods: {
-        image, missingCosts, percent, price, productPrice, profitColor, quantityOf, stock, stockColor, title,
+        image, missingCosts, offerMarginHelp, percent, price, productPrice, profitColor, quantityOf, stock, stockColor, title,
 
         /** Status, blocked stock and purchase price are not in the search index: they come from the platform, for the products on screen. */
         loadInfo(items) {

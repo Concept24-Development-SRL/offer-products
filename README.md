@@ -12,7 +12,7 @@ A Laravel Nova field for the products of a CRM offer: search a product, add it, 
 |---|---|
 | PHP | 8.2 or newer |
 | Laravel Nova | 5 |
-| Platform code | `App\Modules\Crm\Services\OfferCartService`, `App\Support\SearchIndex` |
+| Platform code | `App\Modules\Crm\Services\OfferCartService`, `App\Modules\Catalog\Models\Category`, `App\Support\SearchIndex` |
 
 ## Installation
 
@@ -32,14 +32,21 @@ OfferProducts::make(__('Products'), 'total_value')->hideFromIndex(),
 
 ## How it works
 
-- Product search runs in the browser, in Algolia. The keys come from `ALGOLIA_APP_ID` and `ALGOLIA_APP_SEARCH` in the environment, or from the platform settings. `ALGOLIA_APP_SEARCH` must be a search-only key, because it reaches the browser. Typesense is not supported.
+- "Cauta produse" opens a full-screen window with three columns: filters, products, the products already in the offer. Filters: availability (`in_stock`, `in_promo`), price (intervals or min/max), brand, category tree on three levels (`categories_tree_ids`). Sorting by price uses the `_price_asc` / `_price_desc` replicas.
+- A product with several variants lists the SKU, price and stock of each one. The button adds the product with its default SKU.
+- Product search runs in the browser, in Algolia. The keys come from `ALGOLIA_APP_ID` and `ALGOLIA_APP_SEARCH` (or `ALGOLIA_SEARCH`) in the environment, or from the platform settings. The search key must be a search-only key, because it reaches the browser. Typesense is not supported.
 - Adding, changing and removing products goes through the `crm/offer/*` routes of the platform.
 - When the offer is saved, the totals are calculated on the server by `OfferCartService::totalsAttributes()`, not taken from the form.
+
+## Development
+
+The assets are built inside the platform, from `packages/concept24/offer-products`: `npm install && npm run prod`. The classes are Tailwind utilities, valid only inside `.offer-picker`.
 
 ## Versions
 
 | Version | Changes |
 |---|---|
+| 1.0.1 | New product window: three columns, filters, sorting, pagination, stock and price per variant. Bootstrap and Element Plus removed. A refused product no longer empties the offer on screen |
 | 1.0.0 | First public version |
 
 ## License

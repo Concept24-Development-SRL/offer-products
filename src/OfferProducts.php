@@ -2,6 +2,7 @@
 
 namespace Concept24\OfferProducts;
 
+use App\Modules\Catalog\Models\Category;
 use App\Modules\Crm\Services\OfferCartService;
 use App\Support\SearchIndex;
 use Illuminate\Database\Eloquent\Model;
@@ -50,8 +51,10 @@ class OfferProducts extends Field
             'algolia'        => [
                 'index'          => SearchIndex::name('website_products'),
                 'app_id'         => env('ALGOLIA_APP_ID', $algolia_app_id),
-                'app_search_key' => env('ALGOLIA_APP_SEARCH', $algolia_app_search),
+                'app_search_key' => env('ALGOLIA_APP_SEARCH') ?: env('ALGOLIA_SEARCH', $algolia_app_search),
             ],
+            'categories' => Category::query()->with('translations')->orderBy('order_column')->get()
+                ->map(fn (Category $category): array => ['id' => $category->id, 'parent_id' => (int) $category->parent_id, 'title' => $category->title])->all(),
             'offer_id' => $resource->id,
         ];
 

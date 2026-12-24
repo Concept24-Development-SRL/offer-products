@@ -1,0 +1,406 @@
+<template>
+    <Teleport to="body">
+        <div
+            v-show="show"
+            ref="dialog"
+            class="offer-picker"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="offer-picker-title"
+            @keydown.esc="$emit('close')"
+        >
+            <ais-instant-search
+                :search-client="searchClient"
+                :index-name="algolia.index"
+                :future="{ preserveSharedStateOnUnmount: true }"
+                class="fixed inset-0 z-[60] flex flex-col bg-white text-gray-600 dark:bg-gray-900 dark:text-gray-300"
+            >
+                <ais-configure
+                    :filters="filters"
+                    :hits-per-page.camel="24"
+                    :attributes-to-retrieve.camel="['id', 'title', 'brand', 'price', 'price_old', 'discount', 'in_stock', 'stock', 'productID', 'default_variant.sku', 'variants.id', 'variants.sku', 'variants.name', 'variants.um', 'variants.qty', 'variants.in_stock', 'variants.price_selling.price', 'image_versions.small', 'first_image']"
+                    :attributes-to-highlight.camel="[]"
+                />
+
+                <header class="flex h-16 shrink-0 items-center justify-between gap-4 border-0 border-b border-solid border-gray-200 px-6 dark:border-gray-700">
+                    <h2 id="offer-picker-title" class="text-lg font-semibold text-gray-800 dark:text-gray-100">Adaugă produse la ofertă</h2>
+                    <button type="button" :class="iconButton" aria-label="Închide" @click="$emit('close')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-5 w-5" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                    </button>
+                </header>
+
+                <div class="min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[250px_minmax(0,1fr)_320px] lg:overflow-hidden 2xl:grid-cols-[290px_minmax(0,1fr)_400px]">
+                    <!-- Filters -->
+                    <aside aria-label="Filtre" class="border-0 border-solid border-gray-200 p-6 dark:border-gray-700 lg:overflow-y-auto lg:border-r">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="m-0">
+                                <button type="button" class="flex items-center gap-2 text-base font-bold uppercase text-gray-800 dark:text-gray-100 lg:pointer-events-none" :aria-expanded="filtersOpen" @click="filtersOpen = ! filtersOpen">
+                                    Filtrează
+                                    <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4 lg:hidden" :class="{ 'rotate-180': filtersOpen }" aria-hidden="true"><path d="M5.2 7.2a.75.75 0 0 1 1.06 0L10 10.94l3.74-3.74a.75.75 0 1 1 1.06 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0L5.2 8.26a.75.75 0 0 1 0-1.06Z" /></svg>
+                                </button>
+                            </h3>
+                            <ais-clear-refinements>
+                                <template #default="{ canRefine, refine }">
+                                    <button v-show="canRefine || priceFilter" type="button" :class="textButton" @click="clear(refine)">Șterge filtrele</button>
+                                </template>
+                            </ais-clear-refinements>
+                        </div>
+                            <ais-stats>
+                                <template #default="{ nbHits }">
+                                    <p class="mt-1 whitespace-nowrap text-sm tabular-nums text-gray-500 dark:text-gray-400" aria-live="polite" data-total>{{ plural(nbHits, 'produs', 'produse') }}</p>
+                                </template>
+                            </ais-stats>
+
+                        <div class="lg:block" :class="{ hidden: ! filtersOpen }">
+                            <details open :class="filterSection">
+                                <summary :class="filterTitle">Disponibilitate</summary>
+                                <ais-refinement-list v-for="flag in flags" :key="flag.attribute" :attribute="flag.attribute" :transform-items="onlyYes">
+                                    <template #default="{ items, refine }">
+                                        <label v-for="item in items" :key="item.value" :class="filterRow">
+                                            <input type="checkbox" class="checkbox" :checked="item.isRefined" @change="refine(item.value)">
+                                            <span class="min-w-0 flex-1">{{ flag.label }}</span>
+                                            <span :class="filterCount">({{ item.count }})</span>
+                                        </label>
+                                    </template>
+                                </ais-refinement-list>
+                            </details>
+
+                            <details open :class="filterSection">
+                                <summary :class="filterTitle">Preț</summary>
+                                <label v-for="range in priceRanges" :key="range.label" :class="filterRow">
+                                    <input type="checkbox" class="checkbox" :checked="isRange(range)" @change="isRange(range) ? setPrice() : setPrice(range.min, range.max)">
+                                    <span class="min-w-0 flex-1">{{ range.label }}</span>
+                                </label>
+                                <div class="mt-2 flex items-center gap-2">
+                                    <input v-model.lazy="priceMin" type="number" min="0" placeholder="min" aria-label="Preț minim, lei" :class="priceInput">
+                                    <span aria-hidden="true">–</span>
+                                    <input v-model.lazy="priceMax" type="number" min="0" placeholder="max" aria-label="Preț maxim, lei" :class="priceInput">
+                                </div>
+                            </details>
+
+                            <details open :class="filterSection">
+                                <summary :class="filterTitle">Brand</summary>
+                                <ais-refinement-list attribute="brand" :limit="8" :show-more-limit="1000" show-more :sort-by="['isRefined', 'count:desc', 'name:asc']">
+                                    <template #default="{ items, refine, canToggleShowMore, isShowingMore, toggleShowMore }">
+                                        <label v-for="item in items" :key="item.value" :class="filterRow">
+                                            <input type="checkbox" class="checkbox" :checked="item.isRefined" @change="refine(item.value)">
+                                            <span class="min-w-0 flex-1">{{ item.label }}</span>
+                                            <span :class="filterCount">({{ item.count }})</span>
+                                        </label>
+                                        <button v-if="canToggleShowMore" type="button" class="mt-1" :class="textButton" @click="toggleShowMore">
+                                            {{ isShowingMore ? 'Mai puține' : 'Toate brandurile' }}
+                                        </button>
+                                    </template>
+                                </ais-refinement-list>
+                            </details>
+
+                            <details open :class="filterSection">
+                                <summary :class="filterTitle">Categorii</summary>
+                                <category-tree :categories="categories" />
+                            </details>
+                        </div>
+                    </aside>
+
+                    <!-- Products -->
+                    <main class="flex min-h-0 min-w-0 flex-col">
+                        <div class="flex shrink-0 flex-wrap items-center gap-4 px-6 py-5">
+                            <ais-search-box class="min-w-[240px] flex-1">
+                                <template #default="{ currentRefinement, refine }">
+                                    <div class="relative">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="pointer-events-none absolute left-3 top-3 h-5 w-5 text-gray-400" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                                        <input
+                                           
+                                            type="search"
+                                            class="block h-11 w-full rounded-lg border border-solid border-gray-300 bg-white pl-10 pr-4 text-base text-gray-800 placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:focus:ring-primary-800"
+                                            placeholder="Caută după denumire sau cod"
+                                            aria-label="Caută produse după denumire sau cod"
+                                            :value="currentRefinement"
+                                            @vue:mounted="({ el }) => el.focus()"
+                                            @input="refine($event.currentTarget.value)"
+                                        >
+                                    </div>
+                                </template>
+                            </ais-search-box>
+                            <ais-sort-by :items="sortItems">
+                                <template #default="{ items, currentRefinement, refine }">
+                                    <select class="h-11 rounded-lg border border-solid border-gray-300 bg-white pl-3 pr-9 text-sm text-gray-800 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:focus:ring-primary-800" aria-label="Sortează după" :value="currentRefinement" @change="refine($event.currentTarget.value)">
+                                        <option v-for="item in items" :key="item.value" :value="item.value">{{ item.label }}</option>
+                                    </select>
+                                </template>
+                            </ais-sort-by>
+                        </div>
+
+                        <div ref="results" class="min-h-0 flex-1 px-6 pb-6 lg:overflow-y-auto">
+                            <ais-hits>
+                                <template #default="{ items }">
+                                    <p v-if="! items.length" class="rounded-lg bg-gray-50 p-10 text-center text-sm dark:bg-gray-800">Niciun produs găsit. Încearcă alt cuvânt sau scoate din filtre.</p>
+                                    <ul v-else class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-4 p-0">
+                                        <li v-for="item in items" :key="item.objectID" class="flex flex-col overflow-hidden rounded-xl border border-solid border-gray-200 dark:border-gray-700 dark:bg-gray-800">
+                                            <!-- White behind the photo in dark mode too: product photos have a white background. -->
+                                            <div class="relative flex h-32 items-center justify-center border-0 border-b border-solid border-gray-200 bg-white p-3 dark:border-gray-700">
+                                                <span v-if="item.discount > 0" class="absolute left-2 top-2 rounded bg-gray-100 px-2 py-1 text-xs font-bold text-gray-800">-{{ item.discount }}%</span>
+                                                <img :src="image(item)" alt="" loading="lazy" class="max-h-full max-w-full object-contain">
+                                            </div>
+                                            <div class="flex flex-1 flex-col p-4">
+                                                <span class="truncate text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ item.brand }}</span>
+                                                <h3 class="mt-1 line-clamp-3 text-sm font-semibold leading-snug text-gray-800 dark:text-gray-100" :title="title(item)">{{ title(item) }}</h3>
+                                                <dl class="m-0 mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-0.5 text-xs">
+                                                    <template v-if="item.productID">
+                                                        <dt class="text-gray-500 dark:text-gray-400">Cod produs</dt>
+                                                        <dd class="m-0 break-words font-semibold text-gray-700 dark:text-gray-200">{{ item.productID }}</dd>
+                                                    </template>
+                                                    <dt class="text-gray-500 dark:text-gray-400">SKU</dt>
+                                                    <dd class="m-0 break-words font-semibold text-gray-700 dark:text-gray-200">{{ item.default_variant?.sku }}</dd>
+                                                </dl>
+                                                <ul v-if="item.variants?.length > 1" class="m-0 mt-3 max-h-40 list-none divide-x-0 divide-y divide-solid divide-gray-200 overflow-y-auto rounded-md bg-gray-50 p-0 px-3 text-xs dark:divide-gray-700 dark:bg-gray-900" :aria-label="`Variantele produsului ${title(item)}`" tabindex="0">
+                                                    <li v-for="variant in item.variants" :key="variant.id" class="py-2">
+                                                        <div class="flex items-baseline justify-between gap-2">
+                                                            <span class="min-w-0 break-words font-semibold text-gray-700 dark:text-gray-200">{{ variant.sku }} <span v-if="variant.sku === item.default_variant?.sku" class="font-normal text-gray-500 dark:text-gray-400">(implicit)</span></span>
+                                                            <span class="whitespace-nowrap font-bold tabular-nums text-gray-800 dark:text-gray-100">{{ price(variant.price_selling?.price) }}</span>
+                                                        </div>
+                                                        <div class="mt-0.5 flex items-baseline justify-between gap-2 text-gray-500 dark:text-gray-400">
+                                                            <span class="min-w-0 break-words">{{ local(variant.name) }}</span>
+                                                            <span class="whitespace-nowrap tabular-nums" :class="stockColor(variant.in_stock)">{{ stock(variant.in_stock, variant.qty, variant.um) }}</span>
+                                                        </div>
+                                                    </li>
+                                                </ul>
+                                                <div class="mt-auto flex items-end justify-between gap-2 pt-3">
+                                                    <div class="min-w-0">
+                                                        <div class="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+                                                            <span class="whitespace-nowrap text-base font-bold text-gray-800 dark:text-gray-100" data-price>{{ price(item.price) }}</span>
+                                                            <s v-if="item.price_old > item.price" class="whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">{{ price(item.price_old) }}</s>
+                                                        </div>
+                                                        <span class="mt-1 flex items-center gap-2 text-sm tabular-nums" :class="stockColor(item.in_stock)">
+                                                            <span class="h-2 w-2 shrink-0 rounded-full bg-current" aria-hidden="true"></span>{{ stock(item.in_stock, item.stock, item.variants?.[0]?.um, item.variants?.length > 1) }}
+                                                        </span>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary-600 text-white transition-colors hover:bg-primary-700 dark:bg-primary-500 dark:hover:bg-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-wait dark:text-gray-900"
+                                                        :disabled="busy"
+                                                        :title="quantities[item.id] ? `În ofertă: ${quantities[item.id]}. Mai adaugă unul` : `Adaugă la ofertă SKU ${item.default_variant?.sku}`"
+                                                        :aria-label="`Adaugă la ofertă ${title(item)}`"
+                                                        @click="$emit('add', item)"
+                                                    >
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-5 w-5" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                                                        <span v-if="quantities[item.id]" class="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full border border-solid border-white bg-gray-800 px-1 text-xs font-bold tabular-nums text-white dark:border-gray-800 dark:bg-gray-100 dark:text-gray-900" data-quantity>{{ quantities[item.id] }}</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </li>
+                                    </ul>
+                                </template>
+                            </ais-hits>
+
+                            <ais-pagination :padding="2">
+                                <template #default="{ currentRefinement, nbPages, pages, isFirstPage, isLastPage, refine }">
+                                    <div v-show="nbPages > 1"><nav class="mt-6 flex flex-wrap justify-center gap-1" aria-label="Paginile cu produse">
+                                        <button type="button" :class="pageButton" :disabled="isFirstPage" aria-label="Pagina anterioară" @click="goTo(refine, currentRefinement - 1)">‹</button>
+                                        <button v-for="page in pages" :key="page" type="button" :class="[pageButton, page === currentRefinement && 'bg-primary-600 text-white hover:bg-primary-600 dark:bg-primary-500 dark:text-gray-900']" :aria-current="page === currentRefinement ? 'page' : null" @click="goTo(refine, page)">{{ page + 1 }}</button>
+                                        <button type="button" :class="pageButton" :disabled="isLastPage" aria-label="Pagina următoare" @click="goTo(refine, currentRefinement + 1)">›</button>
+                                    </nav></div>
+                                </template>
+                            </ais-pagination>
+                        </div>
+                    </main>
+
+                    <!-- Offer -->
+                    <aside aria-label="Produsele din ofertă" class="flex min-h-0 flex-col border-0 border-solid border-gray-200 dark:border-gray-700 lg:border-l">
+                        <div class="flex min-h-8 shrink-0 items-center justify-between px-6 pb-3 pt-6">
+                            <h3 class="text-base font-bold uppercase text-gray-800 dark:text-gray-100">În ofertă</h3>
+                            <span class="text-sm tabular-nums text-gray-500 dark:text-gray-400" role="status">{{ plural(offerItems.length, 'produs', 'produse') }}</span>
+                        </div>
+
+                        <p v-if="! offerItems.length" class="mx-6 rounded-lg bg-gray-50 p-6 text-center text-sm dark:bg-gray-800">Niciun produs în ofertă. Adaugă-le din lista alăturată.</p>
+                        <ul v-else class="m-0 min-h-0 flex-1 list-none divide-x-0 divide-y divide-solid divide-gray-100 p-0 px-6 dark:divide-gray-700 lg:overflow-y-auto">
+                            <li v-for="item in offerItems" :key="item.id" class="flex gap-3 py-3">
+                                <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded bg-white">
+                                    <img :src="item.attributes.image" alt="" loading="lazy" class="max-h-full max-w-full object-contain">
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-start gap-1">
+                                        <div class="min-w-0 flex-1">
+                                            <p class="line-clamp-2 text-sm font-semibold leading-snug text-gray-800 dark:text-gray-100" :title="item.name">{{ item.name }}</p>
+                                            <p class="truncate text-xs text-gray-500 dark:text-gray-400">{{ item.sku }}</p>
+                                        </div>
+                                        <button type="button" :class="iconButton" :disabled="busy" :aria-label="`Scoate ${item.name} din ofertă`" @click="$emit('remove', item.id)">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                        </button>
+                                    </div>
+                                    <div class="mt-1 flex items-center justify-between gap-2 text-sm tabular-nums">
+                                        <span class="text-gray-500 dark:text-gray-400">{{ item.quantity }} × {{ price(item.price) }}</span>
+                                        <span class="whitespace-nowrap font-bold text-gray-800 dark:text-gray-100">{{ price(item.total) }}</span>
+                                    </div>
+                                </div>
+                            </li>
+                        </ul>
+
+                        <div class="mt-auto shrink-0 border-0 border-t border-solid border-gray-200 p-6 dark:border-gray-700">
+                            <div class="flex items-baseline justify-between">
+                                <span class="text-sm">Total ofertă</span>
+                                <span class="text-xl font-bold tabular-nums text-gray-800 dark:text-gray-100">{{ price(cart.total) }}</span>
+                            </div>
+                            <button type="button" class="mt-4 min-h-11 w-full rounded-md bg-primary-600 px-4 text-sm font-bold text-white transition-colors hover:bg-primary-700 dark:bg-primary-500 dark:hover:bg-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:text-gray-900" @click="$emit('close')">Înapoi la ofertă</button>
+                        </div>
+                    </aside>
+                </div>
+            </ais-instant-search>
+        </div>
+    </Teleport>
+</template>
+
+<script>
+import { AisClearRefinements, AisConfigure, AisHits, AisInstantSearch, AisPagination, AisRefinementList, AisSearchBox, AisSortBy, AisStats } from 'vue-instantsearch/vue3/es';
+import { liteClient as algoliasearch } from 'algoliasearch/lite';
+import { markRaw } from 'vue';
+import CategoryTree from './CategoryTree';
+
+const PRICE_STEPS = [100, 500, 1000, 2500, 5000];
+const number = value => value.toLocaleString('ro-RO');
+
+export default {
+    components: { AisClearRefinements, AisConfigure, AisHits, AisInstantSearch, AisPagination, AisRefinementList, AisSearchBox, AisSortBy, AisStats, CategoryTree },
+
+    props: {
+        show: Boolean,
+        busy: Boolean,
+        algolia: { type: Object, required: true },
+        categories: { type: Array, default: () => [] },
+        cart: { type: Object, required: true },
+    },
+
+    emits: ['add', 'remove', 'close'],
+
+    data() {
+        return {
+            searchClient: markRaw(algoliasearch(this.algolia.app_id, this.algolia.app_search_key)),
+            filtersOpen: false,
+            priceMin: '',
+            priceMax: '',
+            flags: [{ attribute: 'in_stock', label: 'În stoc' }, { attribute: 'in_promo', label: 'Promoții' }],
+            sortItems: [
+                { value: this.algolia.index, label: 'Sortează după: relevanță' },
+                { value: `${this.algolia.index}_price_asc`, label: 'Preț crescător' },
+                { value: `${this.algolia.index}_price_desc`, label: 'Preț descrescător' },
+            ],
+            priceRanges: [
+                { label: `sub ${number(PRICE_STEPS[0])} lei`, min: '', max: PRICE_STEPS[0] },
+                ...PRICE_STEPS.slice(1).map((max, i) => ({ label: `${number(PRICE_STEPS[i])} – ${number(max)} lei`, min: PRICE_STEPS[i], max })),
+                { label: `peste ${number(PRICE_STEPS.at(-1))} lei`, min: PRICE_STEPS.at(-1), max: '' },
+            ],
+            filterSection: 'group mt-6',
+            filterTitle: "mb-2 flex cursor-pointer list-none items-center justify-between rounded text-sm font-bold text-gray-800 after:text-xl after:font-normal after:leading-none after:content-['+'] group-open:after:content-['–'] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-100 [&::-webkit-details-marker]:hidden",
+            filterRow: 'flex min-h-8 cursor-pointer items-center gap-2 py-1 text-sm hover:text-gray-900 dark:hover:text-white',
+            filterCount: 'shrink-0 text-xs tabular-nums text-gray-500 dark:text-gray-400',
+            priceInput: 'h-10 w-full min-w-0 rounded-lg border border-solid border-gray-300 bg-white px-3 text-sm text-gray-800 placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:focus:ring-primary-800',
+            textButton: 'whitespace-nowrap rounded text-sm font-semibold text-primary-600 hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-primary-400',
+            iconButton: 'flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-gray-500 dark:text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-wait dark:hover:bg-gray-700 dark:hover:text-gray-100',
+            pageButton: 'h-9 min-w-9 rounded-md px-3 text-sm font-semibold tabular-nums hover:bg-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-gray-700',
+        };
+    },
+
+    computed: {
+        priceFilter() {
+            return [
+                this.priceMin !== '' && `price >= ${Number(this.priceMin)}`,
+                this.priceMax !== '' && `price <= ${Number(this.priceMax)}`,
+            ].filter(Boolean).join(' AND ');
+        },
+
+        filters() {
+            return ['__soft_deleted:0', this.priceFilter].filter(Boolean).join(' AND ');
+        },
+
+        offerItems() {
+            return Object.values(this.cart.items || {});
+        },
+
+        quantities() {
+            return Object.fromEntries(this.offerItems.map(item => [item.id, item.quantity]));
+        },
+    },
+
+    watch: {
+        show: { immediate: true, handler: 'toggled' },
+    },
+
+    beforeUnmount() {
+        this.lockPage(false);
+    },
+
+    methods: {
+        toggled(show) {
+            this.lockPage(show);
+            show ? this.$nextTick(() => this.$refs.dialog?.querySelector('input[type=search]')?.focus()) : this.opener?.focus();
+        },
+
+        /** The page behind neither scrolls nor takes focus while the window is open. */
+        lockPage(locked) {
+            if (locked) {
+                this.opener = document.activeElement;
+            }
+
+            document.documentElement.style.overflow = locked ? 'hidden' : '';
+            document.getElementById('app')?.toggleAttribute('inert', locked);
+        },
+
+        goTo(refine, page) {
+            refine(page);
+            this.$refs.results.scrollTo({ top: 0 });
+        },
+
+        setPrice(min = '', max = '') {
+            this.priceMin = min;
+            this.priceMax = max;
+        },
+
+        isRange(range) {
+            return this.priceMin === range.min && this.priceMax === range.max;
+        },
+
+        clear(refine) {
+            this.setPrice();
+            refine();
+        },
+
+        onlyYes(items) {
+            return items.filter(item => ['1', 'true'].includes(item.value));
+        },
+
+        title(item) {
+            return this.local(item.title);
+        },
+
+        local(texts) {
+            return texts?.ro || Object.values(texts || {}).find(Boolean) || '';
+        },
+
+        /** In stock without a quantity = a product whose stock is not tracked. */
+        stock(available, quantity, unit, total = false) {
+            if (! available) {
+                return 'Fără stoc';
+            }
+
+            const label = total ? 'Stoc total' : 'În stoc';
+
+            return quantity > 0 ? `${label}: ${number(quantity)} ${unit || 'buc'}` : label;
+        },
+
+        stockColor(available) {
+            return available ? 'text-green-700 dark:text-green-400' : 'text-gray-500 dark:text-gray-400';
+        },
+
+        image(item) {
+            return item.image_versions?.small || item.first_image;
+        },
+
+        plural(count, one, many) {
+            return `${number(count)} ${count === 1 ? one : (count % 100 >= 20 || (count && count % 100 === 0)) ? `de ${many}` : many}`;
+        },
+
+        price(value) {
+            return `${(parseFloat(value) || 0).toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} lei`;
+        },
+    },
+};
+</script>
